@@ -651,16 +651,31 @@ podpis. Možnosti:
    kontejneru — `web-ext sign` potřebuje AMO API klíč a secret, kterým se
    podepisuje JWT lokálně (proxy na něj nestačí).
 
+**Vyřešeno 2026-12-25 — nainstalováno.** Uživatel má **Firefox Nightly
+160.0a1** (Build #2016189919, GV 160.0a1-20261012091945, Android 16), kde
+`about:config` funguje. Cesta A (vypnout `xpinstall.signatures.required`)
+zabrala, doplněk byl přidán. Podpis přes AMO tedy nebyl potřeba.
+
 **Stav:** `web-ext lint --self-hosted` → 0 chyb, 0 varování.
 CI workflow `.github/workflows/firefox-xpi.yml` lintuje a balí `.xpi` jako
-artefakt. **Na telefonu zatím nenainstalováno — blokuje podpis (viz výše).**
+artefakt. Nainstalováno na telefonu, **funkčnost zatím neotestována**
+(ještě není potvrzeno, že tlačítko skutečně umlčí všechny panely).
 
 ### 7.2 Síť v kontejneru — dl.google.com
 
 2026-12-25 ověřeno: prostředí má `network: unrestricted` a `dl.google.com`
 odpovídá (HTTP 200 na AGP POM i maven-metadata.xml). Dřívější selhání buildu
 bylo v jiném, už zaniklém kontejneru. **Uživatel nemusí nic odblokovávat.**
-Android SDK v kontejneru nainstalované není, ale doinstalovat ho už jde.
+
+Android SDK (cmdline-tools + `platforms;android-34` + `build-tools;34.0.0`,
+458 MB) jde doinstalovat přímo z `dl.google.com` za ~2 minuty. Ověřeno
+postavením `app-debug.apk` (12 MB, versionCode 2 / 1.1) a `:core:test`
+(13 testů, 0 chyb) přímo v kontejneru. Pozor: Maven Central občas vrací
+HTTP 429, build pak projde až na druhý či třetí pokus.
+
+**Rozhodnutí uživatele (2026-12-25):** SDK se do kontejneru **nenahrává
+automaticky**, žádný setup skript prostředí. Claude ho doinstaluje jen
+tehdy, když je potřeba postavit APK.
 
 ---
 
