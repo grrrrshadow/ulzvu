@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Ztlumit vše",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Jedním klepnutím ztlumí a zastaví zvuk ve všech otevřených panelech Firefoxu.",
   "browser_specific_settings": {
     "gecko": {
@@ -16,7 +16,6 @@
   },
   "permissions": [
     "tabs",
-    "storage",
     "<all_urls>"
   ],
   "background": {
@@ -27,7 +26,8 @@
   "browser_action": {
     "default_title": "Ztlumit vše",
     "default_icon": "icon.svg",
-    "browser_style": false
+    "browser_style": false,
+    "default_popup": "popup.html"
   },
   "icons": {
     "48": "icon.svg",

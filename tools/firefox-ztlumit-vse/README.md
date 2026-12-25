@@ -29,6 +29,31 @@ jde na to zevnitř stránek:
 - `about:` stránky, addons.mozilla.org, PDF prohlížeč — tam doplňky nesmí
 - zvuk z jiných aplikací než Firefox (na to je hlasitost médií v Androidu)
 
+## Ovládání (od verze 1.1)
+
+Tlačítko otevře malé okénko, které ukazuje **aktuální stav** a počet
+obsloužených panelů. Bez toho nebylo na telefonu poznat, jestli je ticho
+zapnuté, nebo ne.
+
+**Dokud je zvuk vypnutý, videa se nerozjedou** — doplněk je okamžitě
+zastaví. To není chyba, to je jeho práce. Nejdřív *Povolit zvuk*.
+
+Stav se **neukládá na disk**. Po restartu Firefoxu je zvuk vždy povolený,
+aby se telefon nedal nechat v trvale ztlumeném stavu.
+
+## Co tohle NEŘEŠÍ: My Noise umlčený videem
+
+Když ve Firefoxu pustíš video z YouTube nebo Facebooku, Android umlčí
+My Noise. To **není hlasitostí, ale audio focusem**: přehrávač si o něj
+požádá přes `AudioManager` a systém ostatním aplikacím řekne, ať
+přestanou. Od Androidu 8 to systém dělá sám, bez ohledu na to, co si o tom
+Firefox myslí, a žádný doplněk prohlížeče do toho nemůže mluvit —
+WebExtension API na audio focus nesahá.
+
+Co doplněk udělat umí: médium **zastaví** (ne jen ztlumí), a tím Firefox
+audio focus pustí, takže se My Noise může vrátit. Co neumí: nechat video
+hrát a My Noise s ním současně.
+
 ## Instalace
 
 Firefox vyžaduje podepsaná rozšíření. Bez podpisu hlásí
@@ -40,7 +65,7 @@ Jsou dvě cesty.
 Funguje **jen v Nightly** (`org.mozilla.fenix`). V Beta ani v Release se
 kontrola podpisu vypnout nedá, pref se tam ignoruje.
 
-1. Zkopíruj `ztlumit-vse-1.0.0.xpi` do telefonu (Downloads).
+1. Zkopíruj `ztlumit-vse-1.1.0.xpi` do telefonu (Downloads).
 2. Firefox → Nastavení → **O aplikaci Firefox** → klepni 5× na logo
    („Debug menu enabled“).
 3. Do adresního řádku `about:config` → najdi

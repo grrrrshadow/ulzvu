@@ -662,10 +662,47 @@ podpis. Možnosti:
 `about:config` funguje. Cesta A (vypnout `xpinstall.signatures.required`)
 zabrala, doplněk byl přidán. Podpis přes AMO tedy nebyl potřeba.
 
+**První test na telefonu (2026-12-25):** ztlumení **funguje**, ale uživatel
+hlásí „nejdou pustit videa“. Příčina: stav zůstal zapnutý a na Androidu
+to nebylo poznat — `browserAction.setBadgeText` se tam nezobrazuje a
+`setTitle` uživatel nevidí vůbec. Doplněk pak každé spuštěné video
+okamžitě zastavil, což vypadá jako porouchaný Firefox.
+
+**Oprava ve verzi 1.1.0:**
+
+- tlačítko otvírá **popup** (`popup.html`) se stavem, přepínačem a
+  počtem obsloužených panelů — na telefonu je konečně vidět, co je zapnuté
+- popup přímo píše, že se při zapnutém ticha videa nerozjedou
+- **stav se neukládá na disk** (zrušeno `storage`): po restartu Firefoxu
+  je zvuk vždy povolený, aby se telefon nedal nechat v trvale ztlumeném
+  stavu, ze kterého není cesta ven
+
+### 7.1.1 Proč doplněk neřeší původní problém s My Noise
+
+Uživatel (2026-12-25): „firefox mi vypíná zvuk z my noise když pustím video
+z youtube nebo facebooku ve firefoxu, proto dělame doplněk centrální stop
+zvuku z firefoxu.“
+
+To **není problém hlasitosti, ale Android audio focusu.** Přehrávač si
+o focus požádá přes `AudioManager` a systém ostatním aplikacím řekne, ať
+přestanou. Od Androidu 8 (API 26) to systém řeší sám a aplikaci už ani
+nemusí volat `onAudioFocusChange()`. **Žádné WebExtension API na audio focus
+nesahá**, takže doplněk prohlížeče s tím nic udělat nemůže.
+
+Co doplněk dělá: médium **zastaví** (ne jen ztlumí), tím Firefox audio focus
+pustí a My Noise se může vrátit. Co nedokáže: nechat video hrát a My Noise
+s ním současně.
+
+**Co ještě neověřeno:** jestli má appka My Noise vlastní přepínač typu
+„přehrávat dál, když hraje jiná aplikace“. Android tuhle volbu aplikacím
+umožňuje (`setWillPauseWhenDucked`), jestli ji My Noise nabízí, se mi
+dohledat nepodařilo — je třeba se podívat do nastavení samotné appky.
+Pokud taková volba existuje, je to **jediná cesta k současnému přehrávání**
+a doplněk na to nebude potřeba vůbec.
+
 **Stav:** `web-ext lint --self-hosted` → 0 chyb, 0 varování.
 CI workflow `.github/workflows/firefox-xpi.yml` lintuje a balí `.xpi` jako
-artefakt. Nainstalováno na telefonu, **funkčnost zatím neotestována**
-(ještě není potvrzeno, že tlačítko skutečně umlčí všechny panely).
+artefakt. Verze 1.1.0 **zatím neotestována na telefonu.**
 
 ### 7.2 Síť v kontejneru — dl.google.com
 

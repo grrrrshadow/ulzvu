@@ -4,30 +4,22 @@
  * tabs.update({muted:true}) ani tabs.MutedInfo (bug 1373035).
  * Ticho se proto dělá uvnitř stránek - content.js ztlumí a zastaví
  * každý <audio>/<video> a page.js uspí Web Audio.
+ *
+ * Stav se ZÁMĚRNĚ neukládá na disk. Po restartu Firefoxu je zvuk vždy
+ * povolený, aby se telefon nedal nechat v trvale ztlumeném stavu,
+ * ve kterém se nerozjedou videa a není poznat proč.
  */
-
-const STORAGE_KEY = "mutedAll";
 
 let muted = false;
 
-async function loadState() {
-  try {
-    const got = await browser.storage.local.get(STORAGE_KEY);
-    muted = got[STORAGE_KEY] === true;
-  } catch (e) {
-    muted = false;
-  }
-  updateButton();
-}
-
 function updateButton() {
-  const title = muted ? "Zvuk vypnut - klepnutím povolit" : "Ztlumit vše";
+  const title = muted ? "Zvuk vypnutý - klepnutím povolit" : "Ztlumit vše";
   browser.browserAction.setTitle({ title });
   try {
     browser.browserAction.setBadgeText({ text: muted ? "OFF" : "" });
     browser.browserAction.setBadgeBackgroundColor({ color: "#b00020" });
   } catch (e) {
-    /* badge nemusí být na Androidu k dispozici */
+    /* odznak na Androidu vidět není, proto je stav i v popupu */
   }
 }
 
@@ -37,7 +29,7 @@ async function pushToTab(tabId) {
   const msg = { type: "ztlumit-vse:set", muted };
   try {
     await browser.tabs.sendMessage(tabId, msg);
-    return;
+    return true;
   } catch (e) {
     /* spadneme na vstříknutí níž */
   }
@@ -48,8 +40,10 @@ async function pushToTab(tabId) {
       runAt: "document_start"
     });
     await browser.tabs.sendMessage(tabId, msg);
+    return true;
   } catch (e) {
-    /* about:, addons.mozilla.org, PDF viewer apod. - nic nenaděláme */
+    /* about:, addons.mozilla.org, PDF prohlížeč apod. */
+    return false;
   }
 }
 
@@ -58,23 +52,20 @@ async function pushToAllTabs() {
   try {
     tabs = await browser.tabs.query({});
   } catch (e) {
-    return;
+    return { total: 0, ok: 0 };
   }
-  await Promise.all(tabs.map((t) => (t.id != null ? pushToTab(t.id) : null)));
+  const results = await Promise.all(
+    tabs.map((t) => (t.id != null ? pushToTab(t.id) : Promise.resolve(false)))
+  );
+  return { total: results.length, ok: results.filter(Boolean).length };
 }
 
 async function setMuted(next) {
   muted = next === true;
   updateButton();
-  try {
-    await browser.storage.local.set({ [STORAGE_KEY]: muted });
-  } catch (e) {
-    /* bez uložení to funguje taky, jen se to nepřenese po restartu */
-  }
-  await pushToAllTabs();
+  const counts = await pushToAllTabs();
+  return { muted, ...counts };
 }
-
-browser.browserAction.onClicked.addListener(() => setMuted(!muted));
 
 /* Nově načtený nebo obnovený panel musí stav dostat taky. */
 browser.tabs.onUpdated.addListener((tabId, changeInfo) => {
@@ -84,12 +75,18 @@ browser.tabs.onUpdated.addListener((tabId, changeInfo) => {
   }
 });
 
-/* Content script si při startu sám řekne o aktuální stav. */
 browser.runtime.onMessage.addListener((msg) => {
-  if (msg && msg.type === "ztlumit-vse:get") {
+  if (!msg) return undefined;
+  if (msg.type === "ztlumit-vse:get") {
     return Promise.resolve({ muted });
+  }
+  if (msg.type === "ztlumit-vse:toggle") {
+    return setMuted(!muted);
+  }
+  if (msg.type === "ztlumit-vse:apply") {
+    return setMuted(msg.muted === true);
   }
   return undefined;
 });
 
-loadState();
+updateButton();
