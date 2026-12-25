@@ -581,6 +581,12 @@ může 192 kHz podporovat reálně, ne převzorkovaně, a může nabídnout
 `UNPROCESSED`, který Oppo nemá (viz 3.11). To je první měření, které se
 tam má udělat.
 
+### 5.w Komunikace — žádná tlačítka ano/ne (2026-12-25)
+
+Uživatel: „ja ti odpovím slovy, nedávej mi menu ano / ne“. Na konci odpovědi
+tedy **nenabízet předvolené odpovědi ani otázky s tlačítky** — položit otázku
+normálně v textu, nebo ji nepokládat vůbec a počkat, až uživatel napíše sám.
+
 ## 6. Otevřené otázky pro uživatele
 
 - Máte k dispozici (nebo budete mít) reálné zařízení tohoto typu k testování/
