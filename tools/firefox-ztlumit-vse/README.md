@@ -30,22 +30,38 @@ jde na to zevnitř stránek:
 - zvuk z jiných aplikací než Firefox (na to je hlasitost médií v Androidu)
 
 ## Instalace
-Potřebuješ Firefox **Nightly / Beta** (v Google Play jako „for Developers“).
-Stabilní Firefox umí instalovat jen doplňky podepsané Mozillou.
+
+Firefox vyžaduje podepsaná rozšíření. Bez podpisu hlásí
+„rozšíření nemohlo být nainstalováno, protože nebylo ověřeno“.
+Jsou dvě cesty.
+
+### A) Firefox Nightly — bez podpisu, bez účtu
+
+Funguje **jen v Nightly** (`org.mozilla.fenix`). V Beta ani v Release se
+kontrola podpisu vypnout nedá, pref se tam ignoruje.
 
 1. Zkopíruj `ztlumit-vse-1.0.0.xpi` do telefonu (Downloads).
 2. Firefox → Nastavení → **O aplikaci Firefox** → klepni 5× na logo
    („Debug menu enabled“).
-3. Zpátky do Nastavení → úplně dolů → **Instalovat rozšíření ze souboru**
+3. Do adresního řádku `about:config` → najdi
+   `xpinstall.signatures.required` → přepni na `false`.
+4. Nastavení → úplně dolů → **Instalovat rozšíření ze souboru**
    (v některých verzích „Install add-on from file“, v sekci Pokročilé).
-4. Vyber ten `.xpi`, potvrď Přidat.
-5. Pokud to odmítne nepodepsaný soubor: `about:config` →
-   `xpinstall.signatures.required` → `false` (funguje jen v Nightly).
+5. Vyber `.xpi`, potvrď Přidat.
 
-### Varianta s podpisem (funguje i ve stabilním Firefoxu)
-Nahraj `.xpi` na addons.mozilla.org jako **self-distributed** (vlastní
-distribuce, zdarma, chce Firefox účet). Mozilla ho podepíše, stáhneš si
-podepsanou verzi a ta jde nainstalovat kdekoliv.
+### B) Podpis od Mozilly — funguje na všech kanálech
+
+Zdarma, chce Firefox účet. Jde to i z telefonu:
+
+1. addons.mozilla.org → přihlásit → **Developer Hub**
+2. **Submit a New Add-on** → zvol **On your own** (unlisted — doplněk se
+   nezveřejní v katalogu)
+3. Nahraj `.xpi`, počkej na validaci (lint už prochází čistě)
+4. Stáhni si **podepsanou** verzi a nainstaluj ji podle kroku A4–A5
+   (debug menu je potřeba i tak, ale pref už měnit nemusíš)
+
+Podpis nejde udělat za tebe: `web-ext sign` potřebuje AMO API klíč a secret,
+kterým se lokálně podepisuje JWT.
 
 ## Zdrojáky
 Všechno je v tom `.xpi` — je to obyčejný ZIP, dá se rozbalit a číst.

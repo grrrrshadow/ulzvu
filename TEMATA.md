@@ -634,9 +634,26 @@ odemkne 5× klepnutím na logo v *O aplikaci Firefox*, pak Nastavení →
 Instalovat rozšíření ze souboru. Pro stabilní Firefox je nutný podpis přes
 AMO (self-distributed). Podrobně v `tools/firefox-ztlumit-vse/README.md`.
 
+**Pokus o instalaci 2026-12-25:** telefon odmítl — „rozšíření nemohlo být
+nainstalováno, protože nebylo ověřeno“. To je standardní požadavek Gecka na
+podpis. Možnosti:
+
+1. **Firefox Nightly** (`org.mozilla.fenix`) — jediný kanál, kde se dá kontrola
+   podpisu vypnout: `about:config` → `xpinstall.signatures.required` → `false`.
+   V Beta ani v Release to nejde, pref se tam ignoruje a `about:config` tam
+   ani není (Mozilla wiki: Release a Beta neumožňují instalaci nepodepsaných
+   rozšíření, bez výjimky).
+2. **Podpis přes AMO (unlisted / self-distributed)** — nahrát `.xpi` na
+   addons.mozilla.org → Developer Hub → Submit a New Add-on → „On your own“.
+   Mozilla ho automaticky podepíše, podepsaná verze jde nainstalovat na
+   jakémkoli kanálu včetně stabilního. Vyžaduje Firefox účet. Lint už prochází
+   čistě, takže validace by měla projít. Podpis nelze udělat z tohoto
+   kontejneru — `web-ext sign` potřebuje AMO API klíč a secret, kterým se
+   podepisuje JWT lokálně (proxy na něj nestačí).
+
 **Stav:** `web-ext lint --self-hosted` → 0 chyb, 0 varování.
 CI workflow `.github/workflows/firefox-xpi.yml` lintuje a balí `.xpi` jako
-artefakt. **Na telefonu zatím neotestováno.**
+artefakt. **Na telefonu zatím nenainstalováno — blokuje podpis (viz výše).**
 
 ### 7.2 Síť v kontejneru — dl.google.com
 
