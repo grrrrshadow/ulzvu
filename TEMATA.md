@@ -746,12 +746,19 @@ dává smysl dohromady: pref umlčí výstup, doplněk zabrání žádosti o foc
   konkurenci mezi panely uvnitř Firefoxu, ne systémový focus Androidu
 - existuje testovací pref `media.cubeb.force_null_context`, který shodí
   získání cubeb kontextu úplně — **netestováno**, může rozbít přehrávání
-- jestli ztlumený element na Fenixu opravdu neudrží audio focus, **je třeba
-  ověřit na telefonu** — z kódu to tak vychází, ale potvrzené to není
+- že ztlumený element na Fenixu neudrží audio focus, **bylo potvrzeno na
+  telefonu** (viz níže) — předtím to byl jen závěr ze čtení kódu
 
-**Stav:** `web-ext lint --self-hosted` → 0 chyb, 0 varování.
-CI workflow `.github/workflows/firefox-xpi.yml` lintuje a balí `.xpi` jako
-artefakt. Verze 2.0.0 **zatím neotestována na telefonu.**
+**Potvrzeno uživatelem (2026-12-25):** „doplněk funguje, fb i youtube jsou bez
+zvuku a mynoise hraje dál.“ Tím je ověřeno i to, co z kódu jen vyplývalo:
+**ztlumený element na Fenixu nedrží systémový audio focus Androidu.**
+Původní problém (video ve Firefoxu umlčí My Noise) je tím vyřešený.
+
+**Stav:** **HOTOVO a funkční.** Verze 2.0.0, Firefox Nightly 160.0a1 /
+Android 16. `web-ext lint --self-hosted` → 0 chyb, 0 varování, CI zelená.
+Uživatel použil jen doplněk; globální `media.volume_scale = 0.0` nebyl
+potřeba — zůstává jako záloha, kdyby někdy proskočil zvuk mimo
+`<audio>`/`<video>` a Web Audio.
 
 ### 7.2 Síť v kontejneru — dl.google.com
 
