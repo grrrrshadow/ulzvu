@@ -700,9 +700,58 @@ dohledat nepodařilo — je třeba se podívat do nastavení samotné appky.
 Pokud taková volba existuje, je to **jediná cesta k současnému přehrávání**
 a doplněk na to nebude potřeba vůbec.
 
+### 7.1.2 Verze 2.0.0 — Firefox trvale němý (2026-12-25)
+
+Zadání uživatele: „bež vykuchat zvuk z firefox for developers, kompletně ho
+připrav o audio“.
+
+**Změna přístupu:** výchozí stav je ticho a média se už **nezastavují**,
+jen drží ztlumená. Tím se zároveň opravila stížnost „nejdou pustit videa“:
+video běží normálně, jen je němé.
+
+**Proč to řeší i tu My Noise:** Gecko hlásí Androidu přehrávání (a tím si
+říká o audio focus) jen u média, které považuje za **slyšitelné**. Ztlumený
+element slyšitelný není → Firefox o focus nepožádá → My Noise hraje dál.
+Zastavování (verze 1.x) focus taky pustilo, ale za cenu toho, že se videa
+nedala pustit vůbec.
+
+**Změny v kódu:**
+
+- `content.js` — `el.muted = true`, už žádné `el.pause()`
+- `page.js` — místo `ctx.suspend()` se připojení na `ctx.destination`
+  přesměruje přes `GainNode` se ziskem 0 (obalený `AudioNode.prototype.connect`),
+  graf tedy běží dál a ven nejde nic
+- `background.js` — výchozí `silent = true`, přepnutí platí jen do restartu
+
+**Globální umlčení Gecka (bez doplňku), ověřeno ve zdrojácích mozilla-central:**
+
+```
+about:config → media.volume_scale = 0.0
+```
+
+Řetězcový pref, výchozí `"1.0"`, v `modules/libpref/init/all.js` popsaný jako
+„Master HTML5 media volume scale“. `CubebUtils::PrefChanged` ho načte do
+`sVolumeScale` (`max(0, strtod)`) a `AudioStream::SetVolume` jím násobí
+hlasitost **každého** streamu, než ji předá do `cubeb_stream_set_volume`.
+Nula = z Firefoxu nevyjde nic.
+
+**Pref sám o sobě ale nestačí:** Gecko by médium pořád považovalo za
+slyšitelné, požádalo by o audio focus a My Noise by zmlkla i tak. Proto to
+dává smysl dohromady: pref umlčí výstup, doplněk zabrání žádosti o focus.
+
+**Co bylo ověřeno a co ne:**
+
+- `media.audioFocus.management` (na Androidu výchozí `true`) s tímhle
+  **nesouvisí** — `AudioFocusManager::ClearFocusControllersIfNeeded` jen řeší
+  konkurenci mezi panely uvnitř Firefoxu, ne systémový focus Androidu
+- existuje testovací pref `media.cubeb.force_null_context`, který shodí
+  získání cubeb kontextu úplně — **netestováno**, může rozbít přehrávání
+- jestli ztlumený element na Fenixu opravdu neudrží audio focus, **je třeba
+  ověřit na telefonu** — z kódu to tak vychází, ale potvrzené to není
+
 **Stav:** `web-ext lint --self-hosted` → 0 chyb, 0 varování.
 CI workflow `.github/workflows/firefox-xpi.yml` lintuje a balí `.xpi` jako
-artefakt. Verze 1.1.0 **zatím neotestována na telefonu.**
+artefakt. Verze 2.0.0 **zatím neotestována na telefonu.**
 
 ### 7.2 Síť v kontejneru — dl.google.com
 

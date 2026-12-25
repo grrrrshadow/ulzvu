@@ -1,10 +1,10 @@
-/* Běží v každém panelu i rámci. Drží stránku zticha, dokud je zapnuto. */
+/* Běží v každém panelu i rámci. Drží média němá, ale nechává je hrát. */
 
 (() => {
   if (window.__ztlumitVseLoaded) return;
   window.__ztlumitVseLoaded = true;
 
-  let muted = false;
+  let silent = true;
   const forced = new WeakSet(); // prvky, které jsme ztlumili my
 
   function mediaElements() {
@@ -17,13 +17,13 @@
     return out;
   }
 
+  /* Ztlumí, ale NEZASTAVÍ - video běží dál, jen je němé. */
   function silence(el) {
     try {
       if (!el.muted) {
         forced.add(el);
         el.muted = true;
       }
-      if (!el.paused) el.pause();
     } catch (e) {
       /* nic */
     }
@@ -42,24 +42,24 @@
 
   function applyAll() {
     const els = mediaElements();
-    if (muted) els.forEach(silence);
+    if (silent) els.forEach(silence);
     else els.forEach(release);
     postToPage();
   }
 
-  /* Stránka si může zvuk pustit znovu - hlídáme to. */
-  function onPlayAttempt(ev) {
-    if (!muted) return;
+  /* Stránka si zvuk ráda zapne zpátky - hlídáme to. */
+  function onMediaEvent(ev) {
+    if (!silent) return;
     const el = ev.target;
     if (el && (el.tagName === "AUDIO" || el.tagName === "VIDEO")) silence(el);
   }
 
-  ["play", "playing", "volumechange", "loadeddata"].forEach((type) => {
-    document.addEventListener(type, onPlayAttempt, true);
-  });
+  ["play", "playing", "volumechange", "loadeddata", "loadedmetadata"].forEach(
+    (type) => document.addEventListener(type, onMediaEvent, true)
+  );
 
   const observer = new MutationObserver(() => {
-    if (muted) mediaElements().forEach(silence);
+    if (silent) mediaElements().forEach(silence);
   });
   function startObserver() {
     try {
@@ -74,15 +74,14 @@
   if (document.documentElement) startObserver();
   else document.addEventListener("DOMContentLoaded", startObserver, { once: true });
 
-  /* Web Audio se z izolovaného content scriptu zastavit nedá,
+  /* Web Audio se z izolovaného content scriptu umlčet nedá,
    * proto do stránky vstříkneme page.js. */
   let pageScriptReady = false;
   function injectPageScript() {
     if (pageScriptReady) return;
     try {
-      const url = browser.runtime.getURL("page.js");
       const s = document.createElement("script");
-      s.src = url;
+      s.src = browser.runtime.getURL("page.js");
       s.async = false;
       s.onload = () => s.remove();
       (document.head || document.documentElement).appendChild(s);
@@ -94,7 +93,7 @@
 
   function postToPage() {
     try {
-      window.postMessage({ __ztlumitVse: true, muted }, "*");
+      window.postMessage({ __ztlumitVse: true, silent }, "*");
     } catch (e) {
       /* nic */
     }
@@ -102,19 +101,20 @@
 
   browser.runtime.onMessage.addListener((msg) => {
     if (!msg || msg.type !== "ztlumit-vse:set") return undefined;
-    muted = msg.muted === true;
-    if (muted) injectPageScript();
+    silent = msg.silent === true;
+    if (silent) injectPageScript();
     applyAll();
     return Promise.resolve({ ok: true });
   });
 
-  /* Při startu si vyžádáme aktuální stav. */
+  /* Výchozí stav je ticho, takže zabíráme hned a stav si ověříme potom. */
+  injectPageScript();
+  applyAll();
   browser.runtime
     .sendMessage({ type: "ztlumit-vse:get" })
     .then((res) => {
-      if (res && res.muted) {
-        muted = true;
-        injectPageScript();
+      if (res && res.silent === false) {
+        silent = false;
         applyAll();
       }
     })
