@@ -1,0 +1,30 @@
+name: Firefox doplnek (.xpi)
+
+on:
+  push:
+    paths:
+      - 'tools/firefox-ztlumit-vse/**'
+      - '.github/workflows/firefox-xpi.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Kontrola doplnku (web-ext lint)
+        working-directory: tools/firefox-ztlumit-vse/src
+        run: npx --yes web-ext@latest lint --self-hosted
+
+      - name: Zabalit .xpi
+        id: pack
+        run: |
+          OUT="$(tools/firefox-ztlumit-vse/build.sh)"
+          echo "path=tools/firefox-ztlumit-vse/$OUT" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ztlumit-vse-xpi
+          path: ${{ steps.pack.outputs.path }}
+          if-no-files-found: error

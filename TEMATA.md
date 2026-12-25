@@ -592,6 +592,59 @@ tam má udělat.
 - Priorita: dotestovat v2 (bugy, log, vibrometr), nebo rovnou pokračovat na
   detekčním filtru z bodu 4.4?
 
+
+## 7. Vedlejší nástroje
+
+### 7.1 Firefox doplněk „Ztlumit vše" (2026-12-25) — `tools/firefox-ztlumit-vse/`
+
+**Zadání uživatele:** nový řádek v menu Firefoxu (Firefox for Developers,
+Android 16, Motorola Edge Fusion) — centrální vypnutí zvuku ze všech
+otevřených panelů.
+
+**Co nejde:** upravit nainstalovanou aplikaci z Google Play. Řádek přímo
+v hlavním menu by znamenal build celého Firefoxu z mozilla-central.
+
+**Co se udělalo:** WebExtension, v menu se objeví jako
+Menu → Rozšíření → Ztlumit vše. Tlačítko přepíná ticho/zvuk.
+
+**Klíčové technické zjištění:** Firefox pro Android **nepodporuje ztlumení
+panelu přes API**:
+
+- `tabs.update({muted: true})` → v MDN compat datech
+  `updateProperties.muted` má na `firefox_android` hodnotu `false`
+- `tabs.MutedInfo` → `firefox_android: false`
+- Bugzilla 1373035 „Support »muted« property in tabs API" je stále ve stavu
+  NEW (ověřeno přes Bugzilla REST API 2026-12-25)
+- Bugzilla 2032928 (opraveno ve Firefoxu 152): compat data dřív tvrdila opak
+
+Ticho se proto dělá **zevnitř stránek**:
+
+| soubor | co dělá |
+|---|---|
+| `content.js` | v každém panelu i rámci ztlumí a zastaví každý `<audio>`/`<video>`; MutationObserver + odposlech `play`/`volumechange` hlídá nově spuštěná média |
+| `page.js` | vstřikuje se do světa stránky, obaluje `AudioContext` a uspává Web Audio |
+| `background.js` | drží stav ve `storage.local`, obsluhuje `browserAction`, rozesílá stav do panelů; na panely načtené před instalací doplňku vstříkne content script přes `tabs.executeScript` |
+
+**Limity:** stránky s přísným CSP (tam zmlknou jen média, ne čisté Web Audio),
+`about:` stránky / addons.mozilla.org / PDF prohlížeč (tam doplňky nesmí),
+zvuk mimo Firefox.
+
+**Instalace:** chce Nightly/Beta (v Play jako „for Developers"); debug menu se
+odemkne 5× klepnutím na logo v *O aplikaci Firefox*, pak Nastavení →
+Instalovat rozšíření ze souboru. Pro stabilní Firefox je nutný podpis přes
+AMO (self-distributed). Podrobně v `tools/firefox-ztlumit-vse/README.md`.
+
+**Stav:** `web-ext lint --self-hosted` → 0 chyb, 0 varování.
+CI workflow `.github/workflows/firefox-xpi.yml` lintuje a balí `.xpi` jako
+artefakt. **Na telefonu zatím neotestováno.**
+
+### 7.2 Síť v kontejneru — dl.google.com
+
+2026-12-25 ověřeno: prostředí má `network: unrestricted` a `dl.google.com`
+odpovídá (HTTP 200 na AGP POM i maven-metadata.xml). Dřívější selhání buildu
+bylo v jiném, už zaniklém kontejneru. **Uživatel nemusí nic odblokovávat.**
+Android SDK v kontejneru nainstalované není, ale doinstalovat ho už jde.
+
 ---
 
 ### Zdroje k bodu 4
