@@ -587,6 +587,27 @@ Uživatel: „ja ti odpovím slovy, nedávej mi menu ano / ne“. Na konci odpov
 tedy **nenabízet předvolené odpovědi ani otázky s tlačítky** — položit otázku
 normálně v textu, nebo ji nepokládat vůbec a počkat, až uživatel napíše sám.
 
+### 5.v Ulzvu a platba kartou — nesouvisí (2026-12-30)
+
+Dotaz uživatele: „může způsobit, že mi nefunguje placení kartou?“
+Vyřešeno — uživatel doložil **F39 = '05'**, tedy odpovědní kód z ISO 8583:
+*Do not honour*, generické odmítnutí od vydavatele karty. Vzniklé v
+autorizačním systému banky, ne v telefonu.
+
+Ověřeno v kódu, pro příště:
+
+- appka **nemá `android.permission.INTERNET`** — nedokáže navázat žádné
+  síťové spojení, takže do platby ani do bankovní aplikace nemá jak sáhnout
+- nemá `SYSTEM_ALERT_WINDOW` (nekreslí přes cizí aplikace), žádnou
+  accessibility službu, ani NFC
+- jediná věc, která by teoreticky vadit mohla, je **aktivní MediaProjection**
+  při záznamu My Noise — Android to vede jako zachytávání obrazovky a bankovní
+  aplikace i Google Wallet to často odmítají. `PlaybackCaptureService` ale
+  projekci korektně ukončuje: `disableCapture()` volá `mediaProjection.stop()`
+  a **každá chybová větev v `startCapture()` volá `projection.stop()`**, takže
+  relace nezůstává viset. Přesto platí: **při placení telefonem mít záznam
+  My Noise vypnutý.**
+
 ## 6. Otevřené otázky pro uživatele
 
 - Máte k dispozici (nebo budete mít) reálné zařízení tohoto typu k testování/
